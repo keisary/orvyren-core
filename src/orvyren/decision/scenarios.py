@@ -67,7 +67,27 @@ MAX_HOURLY_GAP = timedelta(hours=1)   # a run breaks when an hourly gap appears
 # --- corpus schema ----------------------------------------------------------
 INDEPENDENT_VENUES = ("bitstamp", "binance")
 AGGREGATOR_VENUE = "defillama"
-PRICE_METRICS = ("price_usd", "close_usd", "close_usdcusdt")
+
+# --- units of the price series ---------------------------------------------
+# Two different measurements travel under the name "price": a USD price of the
+# asset, and a ratio between two stablecoins. They cannot be scored by the same
+# criterion. PEG_REFERENCE = 1.0 is a stablecoin's par value in USD, while a
+# USDC/USDT ratio near 1.00 is as consistent with USDC being broken as with
+# USDT being broken — in March 2023 both were off peg, so the ratio cannot
+# attribute the dislocation to either side. corpus/README.md:26 states the same
+# rule: an exchange price and an aggregator price are kept "to measure the
+# differences BETWEEN venues", not as independent absolute proofs.
+PRICE_METRIC_UNITS = {
+    "price_usd": "usd",
+    "close_usd": "usd",
+    "close_usdcusdt": "usdc_per_usdt",
+}
+ABSOLUTE_PRICE_METRICS = tuple(
+    metric for metric, unit in PRICE_METRIC_UNITS.items() if unit == "usd")
+RELATIVE_PRICE_METRICS = tuple(
+    metric for metric, unit in PRICE_METRIC_UNITS.items() if unit != "usd")
+PRICE_METRICS = ABSOLUTE_PRICE_METRICS + RELATIVE_PRICE_METRICS
+
 SUPPLY_VENUE = "defillama_supply_aggregate"
 SUPPLY_CROSS_CHECK_VENUE = "defillama_supply_ethereum"
 SUPPLY_METRIC = "circulating_usd"
@@ -300,9 +320,14 @@ def integrity_flags(observations):
 # series helpers
 # ---------------------------------------------------------------------------
 
-def _price_series(observations, venue):
+def _price_series(observations, venue, metrics=PRICE_METRICS):
+    """Price observations of ``venue``, ordered by event time.
+
+    ``metrics`` defaults to every price metric; pass ``ABSOLUTE_PRICE_METRICS``
+    to keep only the series whose unit is USD (see ``PRICE_METRIC_UNITS``).
+    """
     return sorted(
-        [o for o in observations if o.venue == venue and o.metric in PRICE_METRICS],
+        [o for o in observations if o.venue == venue and o.metric in metrics],
         key=lambda o: o.ts,
     )
 
@@ -810,17 +835,28 @@ def _classify_h3(in_window_observations, venue_series, aggregator_series):
 # public entry point
 # ---------------------------------------------------------------------------
 
-def classify_hypotheses(observations, window_start, window_end):
+def classify_hypotheses(observations, window_start, window_end,
+                        absolute_peg_only=False):
     """Classify H1, H2, H3 over one window; returns ``{"H1": ..., "H2": ..., "H3": ...}``.
 
     The result is JSON-serialisable and deterministic: same inputs, same output.
+
+    ``absolute_peg_only`` selects the measurement model. ``False`` (the frozen
+    default, kept so the committed evidence stays reproducible) scores every
+    price metric against the peg reference of 1.00, including Binance's
+    USDC/USDT ratio. ``True`` restricts the peg criteria to the USD-unit series
+    and drops the relative pair, which is what the units in
+    ``PRICE_METRIC_UNITS`` say the criterion is entitled to use; the pair
+    remains useful as cross-venue dispersion only.
     """
     start = parse_window_bound(window_start)
     end = parse_window_bound(window_end)
     in_window = observations_in_window(observations, start, end)
 
-    venue_series = {venue: _price_series(in_window, venue) for venue in INDEPENDENT_VENUES}
-    aggregator_series = _price_series(in_window, AGGREGATOR_VENUE)
+    metrics = ABSOLUTE_PRICE_METRICS if absolute_peg_only else PRICE_METRICS
+    venue_series = {venue: _price_series(in_window, venue, metrics)
+                    for venue in INDEPENDENT_VENUES}
+    aggregator_series = _price_series(in_window, AGGREGATOR_VENUE, metrics)
     supply_series = _supply_series(in_window, SUPPLY_VENUE)
     supply_cross_series = _supply_series(in_window, SUPPLY_CROSS_CHECK_VENUE)
 

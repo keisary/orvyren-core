@@ -315,17 +315,24 @@ def _build_decision(verdicts, envelope, available, plan):
 
 
 def run_case(csv_path, window_start, window_end, case_id=DEFAULT_CASE_ID,
-             window_label="main", exposure=None):
+             window_label="main", exposure=None, absolute_peg_only=False):
     """Evaluate one case window and return the JSON-serialisable decision record.
 
     Deterministic: identical corpus + identical window -> byte-identical
     serialisation (no wall-clock, no random, dict order fixed by construction).
+
+    ``absolute_peg_only`` restricts the peg criteria to USD-unit price series
+    (see ``scenarios.PRICE_METRIC_UNITS``). It is an explicit switch because
+    the answer changes the H2 verdict: the frozen default keeps the relative
+    USDC/USDT pair in the peg comparison, which is what the committed evidence
+    records.
     """
     start = parse_window_bound(window_start)
     end = parse_window_bound(window_end)
     observations = load_observations(csv_path)
     in_window = observations_in_window(observations, start, end)
-    verdicts = classify_hypotheses(observations, start, end)
+    verdicts = classify_hypotheses(observations, start, end,
+                                   absolute_peg_only=absolute_peg_only)
 
     envelope = exposure if exposure is not None else Exposure()
     available = envelope.available_to_move()

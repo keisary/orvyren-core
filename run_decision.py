@@ -71,6 +71,10 @@ def main(argv=None):
                              "root (default: %(default)s)")
     parser.add_argument("--case", default=DEFAULT_CASE,
                         help="case id used in the decision record and file name (default: %(default)s)")
+    parser.add_argument("--absolute-peg-only", action="store_true",
+                        help="score the peg criteria only against USD-unit price series and "
+                             "exclude the USDC/USDT ratio (see scenarios.PRICE_METRIC_UNITS); "
+                             "this changes the H2 verdict")
     args = parser.parse_args(argv)
 
     corpus_abs = _resolve(args.corpus)
@@ -82,7 +86,8 @@ def main(argv=None):
     os.makedirs(out_dir, exist_ok=True)
 
     case = run_case(corpus_ref, MAIN_WINDOW[0], MAIN_WINDOW[1],
-                    case_id=args.case, window_label="main")
+                    case_id=args.case, window_label="main",
+                    absolute_peg_only=args.absolute_peg_only)
     baseline = run_baseline(corpus_abs, MAIN_WINDOW, CONTROL_WINDOW)
 
     decision_path = os.path.join(out_dir, f"decision_{args.case}.json")
