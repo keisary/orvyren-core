@@ -31,8 +31,10 @@ from typing import Dict, List, Optional
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
 
 from orvyren.graph import models  # noqa: E402
-from orvyren.graph.models import Claim, Hypothesis, Relation, Source  # noqa: E402
+from orvyren.graph.catalog import RELATION_CATALOG  # noqa: E402
+from orvyren.graph.models import Claim, Hypothesis, Source  # noqa: E402
 from orvyren.graph.provenance import verify_all  # noqa: E402
+from orvyren.graph.record import RelationRecord  # noqa: E402
 from orvyren.graph.store import GraphStore  # noqa: E402
 from orvyren.quality import checks, normalize  # noqa: E402
 
@@ -185,6 +187,59 @@ def build_claims(observations, created_at: str) -> List[Claim]:
     return claims
 
 
+#: Mechanism label of a "this claim supports this hypothesis" edge. The
+#: vocabulary is documented, not closed (record.py: E_MECHANISM_LABEL only
+#: requires an upper-case label), so the name states the coupling we actually
+#: rely on: the claim is computed from the very observations the hypothesis is
+#: evaluated on.
+SUPPORT_MECHANISM = "OBSERVATION_COUPLING"
+
+
+def build_relation_records(claims: List[Claim], hypothesis: Hypothesis,
+                           inserted_at: str) -> List[RelationRecord]:
+    """The 17-field relation records the quality stage writes to the graph.
+
+    Each claim supports the hypothesis; every record carries the full field set
+    and is validated against the 34-kind catalogue before insertion, so the
+    graph no longer holds relations that the validator has never seen.
+
+    ``inserted_at`` is the corpus collection time (not the run time) for the
+    same reason the claims are dated by it: the graph must hash identically on
+    two runs over the same corpus.
+    """
+    spec = RELATION_CATALOG["SUPPORTS"]
+    records = []
+    for claim in claims:
+        # The relation id keeps the historical lowercase label in its fingerprint
+        # so that ids minted before this change stay valid.
+        relation_id = "rel-" + models.fingerprint(
+            {"src": claim.id, "dst": hypothesis.id, "kind": "supports"})
+        records.append(RelationRecord(
+            relation_id=relation_id,
+            family=spec.family,
+            kind="SUPPORTS",
+            src=claim.id,
+            dst=hypothesis.id,
+            src_kind="CLAIM",
+            dst_kind="HYPOTHESE",
+            mechanism=SUPPORT_MECHANISM,
+            sign_prior="+",
+            epistemic_status="STATISTICAL",
+            lifecycle="ACTIVE",
+            validation_status="PENDING",
+            revision=1,
+            inserted_at=inserted_at,
+            # INV-DEPENDENCE: the relation inherits the claim's observation
+            # references, so its provenance chain reaches real corpus rows.
+            provenance_refs=tuple(claim.refs),
+            source_family_id="corpus:usdc_observations.csv",
+            extract_method="RULE",
+            confidence=1.0,
+            payload={},
+        ))
+    return records
+
+
 def main() -> int:
     os.makedirs(EVIDENCE_DIR, exist_ok=True)
     now_iso = _iso(datetime.now(timezone.utc))
@@ -221,26 +276,21 @@ def main() -> int:
             "the supply level is flat or rising across 2023-03-10 and 2023-03-11",
         ],
     )
-    relations = [
-        Relation(
-            id="rel-" + models.fingerprint(
-                {"src": claim.id, "dst": hypothesis.id, "kind": "supports"}),
-            src=claim.id, dst=hypothesis.id, kind="supports")
-        for claim in claims
-    ]
+    relations = build_relation_records(claims, hypothesis, claims_created_at)
 
     with GraphStore(DB_PATH) as store:
         for source in sources:
-            store.insert_source(source)
+            store.insert_source(source, inserted_at=claims_created_at)
         inserted = store.bulk_insert_observations(observations)
         for claim in claims:
-            store.insert_claim(claim)
-        store.insert_hypothesis(hypothesis)
+            store.insert_claim(claim, inserted_at=claims_created_at)
+        store.insert_hypothesis(hypothesis, inserted_at=claims_created_at)
         for relation in relations:
-            store.insert_relation(relation)
+            store.insert_relation_record(relation, inserted_at=claims_created_at)
         provenance = verify_all(store)
         snapshot = store.snapshot()
         linked_claims = store.claims_for_hypothesis(hypothesis.id)
+        stored_records = store.all_relation_records()
 
     report = {
         "generated_at": now_iso,
@@ -260,6 +310,8 @@ def main() -> int:
             "observations_inserted": inserted,
             "claims_inserted": len(claims),
             "relations_inserted": len(relations),
+            "relation_records_inserted": len(stored_records),
+            "relation_kinds": sorted({record.kind for record in stored_records}),
             "counts": snapshot["counts"],
             "snapshot": snapshot,
         },
@@ -317,9 +369,11 @@ def main() -> int:
             " (missing %s)" % ", ".join(example["missing"])
             if example["missing"] else ""))
     print("graph        : %s - %d sources, %d observations, %d claims, "
-          "%d relations, 1 hypothesis"
+          "%d relations, %d validated records, 1 hypothesis"
           % (report["graph"]["database"], len(report["graph"]["sources"]),
-             inserted, len(claims), len(relations)))
+             inserted, len(claims), len(relations), len(stored_records)))
+    print("relation kinds (catalogue-checked): %s"
+          % ", ".join(report["graph"]["relation_kinds"]))
     print("provenance   : %d/%d claims verified (all refs resolve)"
           % (provenance["claims_checked"] - provenance["claims_failed"],
              provenance["claims_checked"]))

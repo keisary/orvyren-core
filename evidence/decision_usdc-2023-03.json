@@ -8,6 +8,21 @@
     "duration_hours": 144.0,
     "timezone": "UTC"
   },
+  "pit": {
+    "as_of": "2023-03-15T00:00:00+00:00",
+    "rows": 520,
+    "violating_rows": 520,
+    "violating_labels": {
+      "binance": 83,
+      "bitstamp": 145,
+      "defillama": 218,
+      "defillama_supply_aggregate": 37,
+      "defillama_supply_ethereum": 37
+    },
+    "max_system_time": "2026-10-14T15:44:29+00:00",
+    "clean": false,
+    "discipline": "corpus-digest"
+  },
   "inputs_summary": {
     "corpus": {
       "path": "corpus/usdc_observations.csv",

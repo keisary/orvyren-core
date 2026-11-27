@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.join(_REPO_ROOT, "src"))
 
 from orvyren.decision.baseline import run_baseline   # noqa: E402
 from orvyren.decision.engine import run_case         # noqa: E402
+from orvyren.graph.temporal import PitViolation      # noqa: E402
 
 DEFAULT_CORPUS = "corpus/usdc_observations.csv"
 DEFAULT_OUT_DIR = "evidence"
@@ -71,6 +72,10 @@ def main(argv=None):
                              "root (default: %(default)s)")
     parser.add_argument("--case", default=DEFAULT_CASE,
                         help="case id used in the decision record and file name (default: %(default)s)")
+    parser.add_argument("--strict-pit", action="store_true",
+                        help="refuse to write a decision whose input carries rows retrieved "
+                             "after the decision instant (INV-PIT); the audit is always "
+                             "recorded in the output either way")
     args = parser.parse_args(argv)
 
     corpus_abs = _resolve(args.corpus)
@@ -81,8 +86,15 @@ def main(argv=None):
     out_dir = _resolve(args.out_dir)
     os.makedirs(out_dir, exist_ok=True)
 
-    case = run_case(corpus_ref, MAIN_WINDOW[0], MAIN_WINDOW[1],
-                    case_id=args.case, window_label="main")
+    try:
+        case = run_case(corpus_ref, MAIN_WINDOW[0], MAIN_WINDOW[1],
+                        case_id=args.case, window_label="main",
+                        strict_pit=args.strict_pit)
+    except PitViolation as exc:
+        print(str(exc), file=sys.stderr)
+        print("Run without --strict-pit to record the audit instead of refusing it.",
+              file=sys.stderr)
+        return 3
     baseline = run_baseline(corpus_abs, MAIN_WINDOW, CONTROL_WINDOW)
 
     decision_path = os.path.join(out_dir, f"decision_{args.case}.json")
@@ -98,6 +110,10 @@ def main(argv=None):
     lines = [
         f"ORVYREN-Core decision run - case {case['case']}",
         f"Window (main):    {case['window']['start']} -> {case['window']['end']}",
+        f"PIT audit:        {case['pit']['violating_rows']}/{case['pit']['rows']} rows carry a "
+        f"system time after the decision instant {case['pit']['as_of']} "
+        f"(discipline: {case['pit']['discipline']}, max system time "
+        f"{case['pit']['max_system_time']})",
         f"Corpus:           {case['inputs_summary']['corpus']['path']} "
         f"({case['inputs_summary']['corpus']['observations_in_window']} observations in window, "
         f"sha256 {case['inputs_summary']['corpus']['sha256'][:12]}...)",

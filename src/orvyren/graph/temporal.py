@@ -23,11 +23,12 @@ Standard library only.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Iterable, Tuple, Union
+from typing import Dict, Iterable, Optional, Tuple, Union
 
 from orvyren.graph.record import RelationRecord, parse_ts
 
-__all__ = ["AsOf", "world_at", "known_at", "pit_at"]
+__all__ = ["AsOf", "PitViolation", "pit_violations", "world_at", "known_at",
+           "pit_at"]
 
 #: An as-of moment: ISO-8601 text or datetime (naive = UTC).
 AsOf = Union[str, datetime]
@@ -87,3 +88,61 @@ def pit_at(records: Iterable[RelationRecord],
     """
     moment = _t(as_of)
     return tuple(r for r in _latest_known(records, moment) if _covers(r, moment))
+
+
+class PitViolation(RuntimeError):
+    """A decision input carries a system time later than the decision instant.
+
+    Raised by the decision engine in strict mode (``run_case(..., strict_pit=True)``)
+    so that INV-PIT can refuse a run instead of merely annotating it.
+    """
+
+    def __init__(self, details: Dict[str, object]) -> None:
+        self.details = details
+        super().__init__(
+            "INV-PIT violated: %s row(s) of the decision input were retrieved "
+            "after the decision instant %s (max system time %s)"
+            % (details.get("violating_rows"), details.get("as_of"),
+               details.get("max_system_time")))
+
+
+def pit_violations(entries: Iterable[Tuple[str, str]],
+                   as_of: AsOf) -> Dict[str, object]:
+    """INV-PIT audit of a decision input against its decision instant.
+
+    ``entries`` is a sequence of ``(label, system_time)`` pairs — the label is
+    whatever the caller slices by (here: the venue), ``system_time`` is the ISO
+    time at which the row entered our knowledge (``retrieved_at`` for corpus
+    observations, ``inserted_at`` for graph records). A row whose system time
+    is **after** ``as_of`` is look-ahead: it could not have been known at the
+    moment the decision claims to be taken.
+
+    Returns a JSON-serialisable summary; ``clean`` is true when no row violates
+    the invariant. Unparsable system times are counted but never treated as
+    violations (a missing clock is not evidence of look-ahead).
+    """
+    moment = _t(as_of)
+    per_label: Dict[str, int] = {}
+    total = 0
+    latest: Optional[datetime] = None
+    latest_text: Optional[str] = None
+    for label, system_time in entries:
+        total += 1
+        if not system_time:
+            continue
+        try:
+            stamp = parse_ts(system_time)
+        except (TypeError, ValueError):
+            continue
+        if latest is None or stamp > latest:
+            latest, latest_text = stamp, system_time
+        if stamp > moment:
+            per_label[str(label)] = per_label.get(str(label), 0) + 1
+    return {
+        "as_of": moment.isoformat(),
+        "rows": total,
+        "violating_rows": sum(per_label.values()),
+        "violating_labels": dict(sorted(per_label.items())),
+        "max_system_time": latest_text,
+        "clean": not per_label,
+    }

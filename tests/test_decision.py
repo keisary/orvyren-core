@@ -247,10 +247,15 @@ class TestEngineRealCorpus(unittest.TestCase):
 
     def test_output_shape_and_calibration(self):
         self.assertEqual(
-            {"case", "window", "inputs_summary", "hypothesis_verdicts", "decision", "calibration"},
+            {"case", "window", "pit", "inputs_summary", "hypothesis_verdicts",
+             "decision", "calibration"},
             set(self.case.keys()),
         )
         self.assertIsNone(self.case["calibration"])
+        # INV-PIT audit of the input against the decision instant (R2).
+        self.assertEqual("corpus-digest", self.case["pit"]["discipline"])
+        self.assertEqual(MAIN_WINDOW[1], self.case["pit"]["as_of"])
+        self.assertIn("violating_rows", self.case["pit"])
         self.assertEqual("usdc-2023-03", self.case["case"])
         self.assertEqual(MAIN_WINDOW[0], self.case["window"]["start"])
         self.assertEqual(MAIN_WINDOW[1], self.case["window"]["end"])

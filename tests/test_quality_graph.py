@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from orvyren.graph import models  # noqa: E402
 from orvyren.graph.models import Claim, Hypothesis, Relation, Source  # noqa: E402
 from orvyren.graph.provenance import verify_all, verify_chain  # noqa: E402
-from orvyren.graph.store import GraphStore  # noqa: E402
+from orvyren.graph.store import GraphStore, SCHEMA_VERSION  # noqa: E402
 from orvyren.quality import checks, normalize  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -334,8 +334,27 @@ class TestStoreAppendOnly(unittest.TestCase):
     def test_schema_version_is_recorded(self):
         with GraphStore(":memory:") as store:
             row = store.connection.execute(
-                "SELECT version FROM schema_version ORDER BY version").fetchone()
-            self.assertEqual(row["version"], 1)
+                "SELECT MAX(version) FROM schema_version").fetchone()
+            # Compares against the constant, not a literal: a schema bump must
+            # not be able to slip past this test by leaving it stale.
+            self.assertEqual(row[0], SCHEMA_VERSION)
+
+    def test_opening_an_older_database_records_the_new_generation(self):
+        """A v1 file gains the v2 tables and a v2 version row, nothing else."""
+        import tempfile
+        from orvyren.graph.store import SCHEMA_VERSION
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "graph.sqlite")
+            with GraphStore(path) as store:
+                store.connection.execute("DELETE FROM schema_version")
+                store.connection.execute(
+                    "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)",
+                    (1, "2026-01-01T00:00:00+00:00"))
+                store.connection.commit()
+            with GraphStore(path) as store:
+                rows = [int(r[0]) for r in store.connection.execute(
+                    "SELECT version FROM schema_version ORDER BY version")]
+                self.assertEqual(rows, [1, SCHEMA_VERSION])
 
 
 class TestProvenance(unittest.TestCase):

@@ -58,7 +58,7 @@ Format: risk → control → evidence (test names live in `tests/`) → residual
 ## 6. How to re-run the claims
 
 ```bash
-python -m unittest discover -s tests          # 132 tests, all green (2 skipped: opt-in live-RPC)
+python -m unittest discover -s tests          # 441 tests, all green (4 skipped: opt-in live-RPC / eth-account)
 python run_pipeline.py                        # rebuild every evidence artefact from the archive
 python run_execution_demo.py                  # policy verdicts + unsigned instruction + guard blocks
 sha256sum corpus/usdc_observations.csv        # equals the digest recorded in evidence/decision_usdc-2023-03.json

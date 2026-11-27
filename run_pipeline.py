@@ -23,6 +23,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -70,6 +71,31 @@ def read_json(path):
         return {"_unreadable": str(exc)}
 
 
+_FOREIGN_REPO_PATH = re.compile(
+    r"(?<![\w:/])/(?:[^/\n\"']*/){0,8}orvyren[-_]core/")
+
+
+def scrub_paths(text):
+    """Repo-relativise absolute paths in captured stage output (R7).
+
+    The stage output is persisted into ``evidence/pipeline_summary.json``, a
+    tracked file shipped to reviewers, so an absolute path there leaks a
+    developer's home directory and makes the artefact depend on the machine
+    that built it — exactly what ``audit/dossier._display_path`` already
+    prevents for the dossier itself.
+
+    Two passes: the local repository root is always stripped (this makes our
+    own artefacts portable and is deterministic), and any remaining absolute
+    path that resolves to a directory named ``orvyren-core`` is cut at that
+    name — including paths whose parent directories contain spaces, which is
+    why the second pattern allows whitespace inside a segment but stops at a
+    slash, a quote or a newline.
+    """
+    root = HERE.rstrip(os.sep)
+    text = text.replace(root + os.sep, "").replace(root, ".")
+    return _FOREIGN_REPO_PATH.sub("", text)
+
+
 def run_stage(name, script, args):
     path = os.path.join(HERE, script)
     if not os.path.exists(path):
@@ -84,8 +110,9 @@ def run_stage(name, script, args):
         "script": script,
         "status": "OK" if proc.returncode == 0 else f"FAILED (exit {proc.returncode})",
         "seconds": round((dt.datetime.now(dt.timezone.utc) - started).total_seconds(), 2),
-        "stdout_tail": proc.stdout.strip().splitlines()[-12:],
-        "stderr_tail": proc.stderr.strip().splitlines()[-8:] if proc.returncode else [],
+        "stdout_tail": scrub_paths(proc.stdout.strip()).splitlines()[-12:],
+        "stderr_tail": (scrub_paths(proc.stderr.strip()).splitlines()[-8:]
+                        if proc.returncode else []),
     }
 
 

@@ -6,7 +6,7 @@
 | --- | --- |
 | Case | usdc-2023-03 |
 | Window | 2023-03-09T00:00:00+00:00 → 2023-03-15T00:00:00+00:00 |
-| Generated (UTC) | 2026-10-14T15:47:12Z |
+| Generated (UTC) | 2026-11-27T19:31:33Z |
 | Engine | ORVYREN-Core 0.1 |
 
 ## Decision
@@ -254,7 +254,7 @@ Control signals (0):
     "timeout_seconds": 30,
     "treasury_address": "0x2222222222222222222222222222222222222222"
   },
-  "generated_at": "2026-10-14T15:47:12+00:00",
+  "generated_at": "2026-11-27T19:31:33+00:00",
   "guard_blocks": [
     "I2: execution blocked: policy verdict 'DENY' — the instruction is refused (reason codes: AMOUNT_ABOVE_TX_CAP, AMOUNT_ABOVE_PERIOD_CAP)",
     "I3: execution blocked: policy verdict 'REQUIRE_APPROVAL' — a human approval is required before this instruction may be prepared (reason codes: ACTION_NEEDS_HUMAN_APPROVAL)"
@@ -466,7 +466,7 @@ Control signals (0):
       "venues_present": []
     }
   ],
-  "generated_at": "2026-10-14T15:47:11.620648+00:00",
+  "generated_at": "2026-11-27T19:31:33.243432+00:00",
   "graph": {
     "claims_inserted": 4,
     "counts": {
@@ -474,11 +474,16 @@ Control signals (0):
       "decision_nodes": 0,
       "hypotheses": 1,
       "observations": 520,
+      "relation_records": 4,
       "relations": 4,
       "sources": 4
     },
     "database": "evidence/graph.sqlite",
     "observations_inserted": 520,
+    "relation_kinds": [
+      "SUPPORTS"
+    ],
+    "relation_records_inserted": 4,
     "relations_inserted": 4,
     "snapshot": {
       "counts": {
@@ -486,20 +491,22 @@ Control signals (0):
         "decision_nodes": 0,
         "hypotheses": 1,
         "observations": 520,
+        "relation_records": 4,
         "relations": 4,
         "sources": 4
       },
       "graph_version": "orvyren-graph-v1",
-      "hash": "6c02b63403aad46942c46060b9fa643f9e7683a7138164eeac7c712ab50f7294",
+      "hash": "c9b02126e21dc34a41e2acc7c3f841844f39242271c37938ad39c4df57fee480",
       "rows_total": {
         "claims": 4,
         "decision_nodes": 0,
         "hypotheses": 1,
         "observations": 520,
+        "relation_records": 4,
         "relations": 4,
         "sources": 4
       },
-      "schema_version": 1
+      "schema_version": 2
     },
     "sources": [
       "binance",
@@ -598,14 +605,14 @@ Control signals (0):
 
 | Input | Path | SHA-256 |
 | --- | --- | --- |
-| decision | evidence/decision_usdc-2023-03.json | `b65c0634be924b18954258dedb93e7f8965ae2728fb129f1dd56c39c01b76bbd` |
+| decision | evidence/decision_usdc-2023-03.json | `f30fb9f4102195ec2bb72541bb1e4d72c3a37c044c6c4aefbf190df1a111a693` |
 | baseline_report | evidence/baseline_report.json | `fa68d11f36232719f5400b5aab1d1cfab19b7808aaeb3e01297bd7bf4f868ae8` |
-| policy_execution_demo | evidence/policy_execution_demo.json | `3712a68321bb7017d786eb94cd94630afde9f77eb93293037ae3adae4a953fe1` |
-| quality_report | evidence/quality_report.json | `5478728ceb60ca0b066d65c674c398f848abce01cb57ed7630c1db842a30bed4` |
-| dossier (self, md) | evidence/dossier_usdc-2023-03.md | `73399190489fac60b061a3441be1f62a5685f867788f4dfa3e92fd1f239e8ac7` |
+| policy_execution_demo | evidence/policy_execution_demo.json | `85ffaf8e2163ba3a7c395f741c6837c54f0006cefeea23a904ef8604cbdc89fa` |
+| quality_report | evidence/quality_report.json | `057adc95f4418b5fa9574f9b47b74331a96cb7a96382b3a9dca0cc45a5d4d366` |
+| dossier (self, md) | evidence/dossier_usdc-2023-03.md | `54a600f7df2828b12140e147b87064f153a37eb254b9f77ad32ea981cb827564` |
 
 Self-hash rule: the `dossier (self, md)` row is the SHA-256 of this Markdown file computed with its own 64-hex-character self-hash field zeroed (64 `0` characters). It is reproducible with any SHA-256 tool: replace that field with zeros and hash the file. With identical inputs and build time this dossier is byte-identical.
 
 ---
 
-produced by ORVYREN-Core v0.1 — deterministic engine, no human edit · ORVYREN-Core v0.1 · generated 2026-10-14T15:47:12Z (UTC)
+produced by ORVYREN-Core v0.1 — deterministic engine, no human edit · ORVYREN-Core v0.1 · generated 2026-11-27T19:31:33Z (UTC)

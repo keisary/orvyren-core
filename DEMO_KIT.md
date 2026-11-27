@@ -17,8 +17,8 @@ montage Safe 2/3 + module Roles) sont archivées hors dépôt — voir `README.m
 
 **Fait (validé hors chaîne le 2026-10-15) :** les 5 runs en dry-run, le
 préflight 12 contrôles, le test de dérive 10 contrôles, la vérification du reçu,
-le journal chaîné SHA-256, l'export + le paquet d'audit, 75 tests hors chaîne
-(suite complète : 380 verts).
+le journal chaîné SHA-256, l'export + le paquet d'audit, 85 tests hors chaîne
+(suite complète : 441 verts).
 
 **Ne fait pas :** il ne déploie rien, ne génère aucune clé à votre place, ne
 finance aucun wallet, ne remplace ni Safe{Wallet} ni l'app Roles, et **ne
@@ -192,7 +192,7 @@ python scripts/demo/demo.py --run B --dry-run --session demo_runs/session_dry
 python scripts/demo/demo.py --run C --dry-run --session demo_runs/session_dry
 python scripts/demo/demo.py --run D --dry-run --session demo_runs/session_dry
 python scripts/demo/demo.py --run E --dry-run --session demo_runs/session_dry
-python -m pytest tests/test_demo_kit.py -q      # 75 tests hors chaîne
+python -m unittest tests.test_demo_kit -v       # 85 tests hors chaîne
 ```
 
 ---

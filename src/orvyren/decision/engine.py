@@ -50,6 +50,7 @@ from orvyren.decision.scenarios import (
     parse_window_bound,
     window_summary,
 )
+from orvyren.graph.temporal import PitViolation, pit_violations
 
 ACTION_RECOMMENDED = "ACTION_RECOMMENDED"
 NO_ACTION = "NO_ACTION"
@@ -315,15 +316,30 @@ def _build_decision(verdicts, envelope, available, plan):
 
 
 def run_case(csv_path, window_start, window_end, case_id=DEFAULT_CASE_ID,
-             window_label="main", exposure=None):
+             window_label="main", exposure=None, strict_pit=False):
     """Evaluate one case window and return the JSON-serialisable decision record.
 
     Deterministic: identical corpus + identical window -> byte-identical
     serialisation (no wall-clock, no random, dict order fixed by construction).
+
+    ``pit`` is the INV-PIT audit of the input against the decision instant (the
+    end of the window, i.e. the moment the decision claims to be taken): it
+    counts the rows whose ``retrieved_at`` is later than that instant, which is
+    look-ahead data. The audit is recorded in the output; with
+    ``strict_pit=True`` a non-clean audit raises
+    :class:`orvyren.graph.temporal.PitViolation` instead of being annotated, so
+    the invariant can refuse a run as well as report on one.
     """
     start = parse_window_bound(window_start)
     end = parse_window_bound(window_end)
     observations = load_observations(csv_path)
+    pit = pit_violations(((o.venue, o.retrieved_at) for o in observations), end)
+    # What the pipeline actually guarantees is input identity, not query-level
+    # point-in-time discipline: the corpus is a fixed file with a recorded
+    # digest. The audit above quantifies the difference instead of hiding it.
+    pit["discipline"] = "corpus-digest"
+    if strict_pit and not pit["clean"]:
+        raise PitViolation(pit)
     in_window = observations_in_window(observations, start, end)
     verdicts = classify_hypotheses(observations, start, end)
 
@@ -343,6 +359,7 @@ def run_case(csv_path, window_start, window_end, case_id=DEFAULT_CASE_ID,
     return {
         "case": case_id,
         "window": window_summary(start, end, window_label),
+        "pit": pit,
         "inputs_summary": inputs_summary,
         "hypothesis_verdicts": verdicts,
         "decision": decision,

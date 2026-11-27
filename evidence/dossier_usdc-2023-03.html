@@ -40,7 +40,7 @@ pre{background:var(--soft);border:1px solid var(--line);padding:8px;overflow:aut
 <tbody>
 <tr><td>Case</td><td>usdc-2023-03</td></tr>
 <tr><td>Window</td><td>2023-03-09T00:00:00+00:00 → 2023-03-15T00:00:00+00:00</td></tr>
-<tr><td>Generated (UTC)</td><td>2026-10-14T15:47:12Z</td></tr>
+<tr><td>Generated (UTC)</td><td>2026-11-27T19:31:33Z</td></tr>
 <tr><td>Engine</td><td>ORVYREN-Core 0.1</td></tr>
 </tbody>
 </table>
@@ -297,7 +297,7 @@ pre{background:var(--soft);border:1px solid var(--line);padding:8px;overflow:aut
     &quot;timeout_seconds&quot;: 30,
     &quot;treasury_address&quot;: &quot;0x2222222222222222222222222222222222222222&quot;
   },
-  &quot;generated_at&quot;: &quot;2026-10-14T15:47:12+00:00&quot;,
+  &quot;generated_at&quot;: &quot;2026-11-27T19:31:33+00:00&quot;,
   &quot;guard_blocks&quot;: [
     &quot;I2: execution blocked: policy verdict &#x27;DENY&#x27; — the instruction is refused (reason codes: AMOUNT_ABOVE_TX_CAP, AMOUNT_ABOVE_PERIOD_CAP)&quot;,
     &quot;I3: execution blocked: policy verdict &#x27;REQUIRE_APPROVAL&#x27; — a human approval is required before this instruction may be prepared (reason codes: ACTION_NEEDS_HUMAN_APPROVAL)&quot;
@@ -507,7 +507,7 @@ pre{background:var(--soft);border:1px solid var(--line);padding:8px;overflow:aut
       &quot;venues_present&quot;: []
     }
   ],
-  &quot;generated_at&quot;: &quot;2026-10-14T15:47:11.620648+00:00&quot;,
+  &quot;generated_at&quot;: &quot;2026-11-27T19:31:33.243432+00:00&quot;,
   &quot;graph&quot;: {
     &quot;claims_inserted&quot;: 4,
     &quot;counts&quot;: {
@@ -515,11 +515,16 @@ pre{background:var(--soft);border:1px solid var(--line);padding:8px;overflow:aut
       &quot;decision_nodes&quot;: 0,
       &quot;hypotheses&quot;: 1,
       &quot;observations&quot;: 520,
+      &quot;relation_records&quot;: 4,
       &quot;relations&quot;: 4,
       &quot;sources&quot;: 4
     },
     &quot;database&quot;: &quot;evidence/graph.sqlite&quot;,
     &quot;observations_inserted&quot;: 520,
+    &quot;relation_kinds&quot;: [
+      &quot;SUPPORTS&quot;
+    ],
+    &quot;relation_records_inserted&quot;: 4,
     &quot;relations_inserted&quot;: 4,
     &quot;snapshot&quot;: {
       &quot;counts&quot;: {
@@ -527,20 +532,22 @@ pre{background:var(--soft);border:1px solid var(--line);padding:8px;overflow:aut
         &quot;decision_nodes&quot;: 0,
         &quot;hypotheses&quot;: 1,
         &quot;observations&quot;: 520,
+        &quot;relation_records&quot;: 4,
         &quot;relations&quot;: 4,
         &quot;sources&quot;: 4
       },
       &quot;graph_version&quot;: &quot;orvyren-graph-v1&quot;,
-      &quot;hash&quot;: &quot;6c02b63403aad46942c46060b9fa643f9e7683a7138164eeac7c712ab50f7294&quot;,
+      &quot;hash&quot;: &quot;c9b02126e21dc34a41e2acc7c3f841844f39242271c37938ad39c4df57fee480&quot;,
       &quot;rows_total&quot;: {
         &quot;claims&quot;: 4,
         &quot;decision_nodes&quot;: 0,
         &quot;hypotheses&quot;: 1,
         &quot;observations&quot;: 520,
+        &quot;relation_records&quot;: 4,
         &quot;relations&quot;: 4,
         &quot;sources&quot;: 4
       },
-      &quot;schema_version&quot;: 1
+      &quot;schema_version&quot;: 2
     },
     &quot;sources&quot;: [
       &quot;binance&quot;,
@@ -641,16 +648,16 @@ pre{background:var(--soft);border:1px solid var(--line);padding:8px;overflow:aut
 <table>
 <thead><tr><th>Input</th><th>Path</th><th>SHA-256</th></tr></thead>
 <tbody>
-<tr><td>decision</td><td><code>evidence/decision_usdc-2023-03.json</code></td><td><code>b65c0634be924b18954258dedb93e7f8965ae2728fb129f1dd56c39c01b76bbd</code></td></tr>
+<tr><td>decision</td><td><code>evidence/decision_usdc-2023-03.json</code></td><td><code>f30fb9f4102195ec2bb72541bb1e4d72c3a37c044c6c4aefbf190df1a111a693</code></td></tr>
 <tr><td>baseline_report</td><td><code>evidence/baseline_report.json</code></td><td><code>fa68d11f36232719f5400b5aab1d1cfab19b7808aaeb3e01297bd7bf4f868ae8</code></td></tr>
-<tr><td>policy_execution_demo</td><td><code>evidence/policy_execution_demo.json</code></td><td><code>3712a68321bb7017d786eb94cd94630afde9f77eb93293037ae3adae4a953fe1</code></td></tr>
-<tr><td>quality_report</td><td><code>evidence/quality_report.json</code></td><td><code>5478728ceb60ca0b066d65c674c398f848abce01cb57ed7630c1db842a30bed4</code></td></tr>
-<tr><td>dossier (self, html)</td><td><code>evidence/dossier_usdc-2023-03.html</code></td><td><code>7a609a14e1e6461472b262ae7f3692f93b5acd5458032062f86b455e7c4c3f89</code></td></tr>
+<tr><td>policy_execution_demo</td><td><code>evidence/policy_execution_demo.json</code></td><td><code>85ffaf8e2163ba3a7c395f741c6837c54f0006cefeea23a904ef8604cbdc89fa</code></td></tr>
+<tr><td>quality_report</td><td><code>evidence/quality_report.json</code></td><td><code>057adc95f4418b5fa9574f9b47b74331a96cb7a96382b3a9dca0cc45a5d4d366</code></td></tr>
+<tr><td>dossier (self, html)</td><td><code>evidence/dossier_usdc-2023-03.html</code></td><td><code>559bbb62834bc734c378b3bc103d0c4a095f0f3303fb1ae7e1dcee475ca63c04</code></td></tr>
 </tbody>
 </table>
 <p class="note">Self-hash rule: the <code>dossier (self, html)</code> row is the SHA-256 of this HTML file computed with its own 64-hex-character self-hash field zeroed (64 <code>0</code> characters). It is reproducible with any SHA-256 tool: replace that field with zeros and hash the file. With identical inputs and build time this dossier is byte-identical.</p>
 </section>
-<footer class="foot">produced by ORVYREN-Core v0.1 — deterministic engine, no human edit · ORVYREN-Core v0.1 · generated 2026-10-14T15:47:12Z (UTC)</footer>
+<footer class="foot">produced by ORVYREN-Core v0.1 — deterministic engine, no human edit · ORVYREN-Core v0.1 · generated 2026-11-27T19:31:33Z (UTC)</footer>
 </main>
 </body>
 </html>
